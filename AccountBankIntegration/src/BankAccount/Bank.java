@@ -1,7 +1,8 @@
 package BankAccount;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+
 public class Bank {
 
     private String bankName;
@@ -9,8 +10,7 @@ public class Bank {
     private String bankAddress;
     private String bankPhoneNumber;
 
-    private Map<String, Account> accounts;
-
+    private List<Account> accounts;
 
     public Bank(String bankName, String bankCode,
                 String bankAddress, String bankPhoneNumber) {
@@ -19,7 +19,8 @@ public class Bank {
         this.bankCode = bankCode;
         this.bankAddress = bankAddress;
         this.bankPhoneNumber = bankPhoneNumber;
-        this.accounts = new HashMap<>();
+
+        this.accounts = new ArrayList<>();
     }
 
     public String getBankName() {
@@ -38,48 +39,82 @@ public class Bank {
         return bankPhoneNumber;
     }
 
-
     public boolean registerAccount(Account account) {
 
         if (account == null) {
             return false;
         }
 
-        return accounts.putIfAbsent(
-                account.getAccountNumber(), account
-        ) == null;
-    }
+        if (findAccount(account.getAccountNumber()) != null) {
+            return false;
+        }
 
+        accounts.add(account);
+
+        return true;
+    }
 
     public Account findAccount(String accountNumber) {
-        return accounts.get(accountNumber);
-    }
 
+        for (Account account : accounts) {
+
+            if (account.getAccountNumber().equals(accountNumber)) {
+                return account;
+            }
+        }
+
+        return null;
+    }
 
     public boolean removeAccount(String accountNumber) {
-        return accounts.remove(accountNumber) != null;
-    }
 
+        Account account = findAccount(accountNumber);
+
+        if (account == null) {
+            return false;
+        }
+
+        accounts.remove(account);
+
+        return true;
+    }
 
     public int getNumberOfAccounts() {
         return accounts.size();
     }
 
-
-   public boolean transfer(String senderAccount,
-                            String receiverAccount,
+    public boolean transfer(String senderAccountNumber,
+                            String receiverAccountNumber,
                             double amount) {
 
-        Account sender = findAccount(senderAccount);
-        Account receiver = findAccount(receiverAccount);
+        Account sender = findAccount(senderAccountNumber);
 
-        return sender != null
-                && receiver != null
-                && sender != receiver
-                && sender.isActive()
-                && receiver.isActive()
-                && amount > 0
-                && sender.withdraw(amount)
-                && receiver.deposit(amount);
+        Account receiver = findAccount(receiverAccountNumber);
+
+        if (sender == null || receiver == null) {
+            return false;
+        }
+
+        if (sender == receiver) {
+            return false;
+        }
+
+        if (!sender.isActive() || !receiver.isActive()) {
+            return false;
+        }
+
+        if (amount <= 0) {
+            return false;
+        }
+
+        if (amount > sender.getBalance()) {
+            return false;
+        }
+
+        sender.withdraw(amount);
+
+        receiver.deposit(amount);
+
+        return true;
     }
 }

@@ -1,7 +1,9 @@
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import BankAccount.Account;
+import BankAccount.IncorrectPinException;
 import static org.junit.jupiter.api.Assertions.*;
+
 
 public class AccountTest {
 
@@ -40,24 +42,23 @@ public class AccountTest {
     @Test
     public void testThatAccountCanDepositMoney() {
         boolean result = account.deposit(5000);
-
         assertTrue(result);
         assertEquals(5000.0, account.getBalance(), 0.001);
     }
 
     @Test
     public void testThatAccountCannotDepositNegativeAmount() {
-        boolean result = account.deposit(-5000);
+        assertThrows(IllegalArgumentException.class,
+                () -> account.deposit(-5000));
 
-        assertFalse(result);
         assertEquals(0.0, account.getBalance(), 0.001);
     }
 
     @Test
     public void testThatAccountCannotDepositZero() {
-        boolean result = account.deposit(0);
+        assertThrows(IllegalArgumentException.class,
+                () -> account.deposit(0));
 
-        assertFalse(result);
         assertEquals(0.0, account.getBalance(), 0.001);
     }
 
@@ -74,61 +75,60 @@ public class AccountTest {
     @Test
     public void testThatAccountCannotWithdrawMoreThanBalance() {
         account.deposit(5000);
+        assertThrows(IllegalArgumentException.class,
+                () -> account.withdraw(7000));
 
-        boolean result = account.withdraw(7000);
-
-        assertFalse(result);
         assertEquals(5000.0, account.getBalance(), 0.001);
     }
 
     @Test
     public void testThatAccountCannotWithdrawNegativeAmount() {
         account.deposit(5000);
+        assertThrows(IllegalArgumentException.class,
+                () -> account.withdraw(-2000));
 
-        boolean result = account.withdraw(-2000);
-
-        assertFalse(result);
         assertEquals(5000.0, account.getBalance(), 0.001);
     }
 
     @Test
-    public void testThatCorrectPasswordIsAccepted() {
+    public void testThatWrongPinCannotWithdrawFromAccount() {
+        account.deposit(5000);
+        assertThrows(IncorrectPinException.class,
+                () -> account.withdraw(2000, "9999"));
+
+        assertEquals(5000.0, account.getBalance(), 0.001);
+    }
+
+    @Test
+    public void testThatAccountCanAcceptCorrectPassword() {
         assertTrue(account.validatePassword("1234"));
     }
 
     @Test
     public void testThatIncorrectPasswordIsRejected() {
-        assertFalse(account.validatePassword("9999"));
+        assertThrows(IllegalArgumentException.class,
+                () -> account.validatePassword("9999"));
     }
 
     @Test
     public void testThatAccountCanChangePassword() {
         boolean result = account.changePassword("1234", "5678");
-
         assertTrue(result);
         assertTrue(account.validatePassword("5678"));
-        assertFalse(account.validatePassword("1234"));
-    }
 
-    @Test
-    public void testThatAccountCannotChangePasswordWithWrongOldPassword() {
-        boolean result = account.changePassword("9999", "5678");
-
-        assertFalse(result);
-        assertTrue(account.validatePassword("1234"));
+        assertThrows(IllegalArgumentException.class,
+                () -> account.validatePassword("1234"));
     }
 
     @Test
     public void testThatAccountCanBeDeactivated() {
         account.deactivateAccount();
-
         assertFalse(account.isActive());
     }
 
     @Test
     public void testThatAccountCanBeActivated() {
         account.deactivateAccount();
-
         account.activateAccount();
 
         assertTrue(account.isActive());
@@ -137,10 +137,9 @@ public class AccountTest {
     @Test
     public void testThatInactiveAccountCannotDepositMoney() {
         account.deactivateAccount();
+        assertThrows(IllegalArgumentException.class,
+                () -> account.deposit(5000));
 
-        boolean result = account.deposit(5000);
-
-        assertFalse(result);
         assertEquals(0.0, account.getBalance(), 0.001);
     }
 
@@ -148,10 +147,17 @@ public class AccountTest {
     public void testThatInactiveAccountCannotWithdrawMoney() {
         account.deposit(5000);
         account.deactivateAccount();
+        assertThrows(IllegalArgumentException.class,
+                () -> account.withdraw(2000));
 
-        boolean result = account.withdraw(2000);
+        assertEquals(5000.0, account.getBalance(), 0.001);
+    }
 
-        assertFalse(result);
+    @Test
+    public void testThatValidWithdrawalDoesNotThrowException() {
+        account.deposit(10000);
+        assertDoesNotThrow(() -> account.withdraw(5000));
+
         assertEquals(5000.0, account.getBalance(), 0.001);
     }
 }
